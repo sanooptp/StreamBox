@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">a
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090d16">
+<title>StreamBox — Video Player</title>
+<style>
+:root{color-scheme:dark;--bg:#090d16;--panel:#111827;--panel2:#0d1421;--line:#253247;--text:#edf3ff;--muted:#8d9bb1;--accent:#7c9cff;--accent2:#a78bfa;--good:#63d6ad;--radius:18px}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% -10%,#1b2b50 0,transparent 42%),radial-gradient(ellipse at 95% 5%,#241b45 0,transparent 35%),var(--bacg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.shell{width:min(1240px,calc(100% - 36px));margin:34px auto 50px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:25px}.brand{display:flex;align-items:center;gap:13px}.logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 8px 28px #7c9cff38;color:#080d18;font-size:20px;font-weight:900}.brand h1{font-size:22px;letter-spacing:-.7px;margin:0}.brand p{margin:1px 0 0;color:var(--muted);font-size:12px}.top-tag{border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:var(--muted);font-size:12px}
+.layout{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(285px,.85fr);gap:20px;align-items:start}.panel{background:linear-gradient(155deg,#141e2e,#101725 65%);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 18px 55px #0003;overflow:hidden}.player-panel{padding:14px}.screen{position:relative;background:#030509;border-radius:13px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}.screen video{display:block;width:100%;height:100%;max-height:72vh;object-fit:contain;background:#030509}
+/* True edge-to-edge fullscreen: remove the normal 16:9 frame and height cap. */
+.screen:fullscreen{width:100vw;height:100vh;max-width:none;max-height:none;aspect-ratio:auto;border-radius:0;background:#000;display:grid;place-items:center}
+.screen:fullscreen video{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}
+.screen:-webkit-full-screen{width:100vw;height:100vh;max-width:none;max-height:none;aspect-ratio:auto;border-radius:0;background:#000;display:grid;place-items:center}
+.screen:-webkit-full-screen video{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}.empty-overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:25px;pointer-events:none}.empty-overlay.hidden{display:none}.empty-icon{width:62px;height:62px;margin:0 auto 13px;border-radius:20px;background:#17233a;display:grid;place-items:center;color:var(--accent);font-size:25px}.empty-overlay strong{display:block;font-size:17px}.empty-overlay span{color:var(--muted);font-size:13px}
+.player-meta{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:15px 4px 4px}.player-meta h2{font-size:16px;margin:0;font-weight:650;overflow-wrap:anywhere}.status{font-size:12px;color:var(--muted);margin-top:3px}.status:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);margin-right:7px}.status.error:before{background:#fb7185}.status.loading:before{background:#fbbf24}
+.control-area{padding:12px 4px 2px}.timeline{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:10px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}.timeline input{width:100%;accent-color:var(--accent);cursor:pointer}.control-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px}.group{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:#182337;color:var(--text);padding:9px 12px;border-radius:10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:.18s ease}.btn:hover{background:#24344f;border-color:#425779;transform:translateY(-1px)}.btn.primary{background:linear-gradient(135deg,#7797ff,#9b87f5);border:0;color:#09101f}.btn.icon{min-width:38px;padding:9px 10px;font-size:14px}.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}.seek-pill{display:flex;align-items:center;gap:5px;background:#0b1220;border:1px solid var(--line);padding:4px 6px;border-radius:11px}.seek-pill input{width:65px;background:transparent;border:0;color:var(--text);padding:5px 3px;outline:none;font:inherit;font-size:12px;text-align:center}.seek-pill span{color:var(--muted);font-size:11px}.seek-pill .btn{padding:6px 9px}
+.settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:15px}.field{min-width:0;background:#0c1422;border:1px solid var(--line);border-radius:12px;padding:10px 11px}.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}.field select,.field input[type=text],.field input[type=url]{width:100%;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font:inherit;font-size:12px}.field select option{background:#101827}.field input::placeholder{color:#64748b}.field select:disabled{opacity:.5}
+.side{padding:20px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}.section-head h3{font-size:15px;margin:0}.eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--accent);font-weight:750;margin-bottom:6px}.url-form{display:grid;gap:10px}.url-form input{width:100%;background:#0b1220;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--text);font:inherit;font-size:12px;outline:none}.url-form input:focus,.field:focus-within{border-color:#718ef1;box-shadow:0 0 0 3px #7c9cff18}.url-form .btn{width:100%;padding:11px}.hint{font-size:11px;color:var(--muted);margin:10px 0 20px}.divider{height:1px;background:var(--line);margin:19px 0}.upload{display:block;border:1px dashed #40516c;border-radius:12px;padding:13px;text-align:center;color:var(--muted);font-size:12px;cursor:pointer}.upload:hover{border-color:var(--accent);color:var(--text)}.upload input{display:none}.sub-actions{display:flex;gap:8px;margin-top:9px}.sub-actions .btn{flex:1}.shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px}.shortcut{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted)}kbd{font:600 10px ui-monospace,monospace;color:#dce6ff;background:#1b2940;border:1px solid #344663;border-bottom-width:2px;padding:3px 6px;border-radius:5px;white-space:nowrap}.note{color:var(--muted);font-size:10px;margin-top:13px}.footer{text-align:center;color:#65748b;font-size:11px;margin-top:22px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.side{order:2}.shell{width:min(100% - 24px,760px);margin-top:20px}}@media(max-width:520px){.top-tag{display:none}.settings{grid-template-columns:1fr}.player-panel{padding:9px}.side{padding:15px}.timeline{grid-template-columns:40px 1fr 40px}.control-row{align-items:flex-start}.group{width:100%}.seek-pill{margin-left:auto}.btn{padding:8px 10px}.shortcuts{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="topbar"><div class="brand"><div class="logo">▶</div><div><h1>StreamBox</h1><p>Your personal browser video player</p></div></div><div class="top-tag">LOCAL · PRIVATE · RESPONSIVE</div></header>
+<div class="layout">
+<section class="panel player-panel">
+  <div class="screen" id="screen">
+    <video id="videoPlayer" playsinline preload="metadata"></video>
+    <div class="empty-overlay" id="emptyOverlay"><div><div class="empty-icon">▶</div><strong>Your screen is ready</strong><span>Add a direct video or streaming URL to begin</span></div></div>
+  </div>
+  <div class="player-meta"><div><h2 id="nowPlaying">Nothing playing</h2><div class="status" id="status">Waiting for a stream URL</div></div><button class="btn icon" id="fullscreenBtn" title="Fullscreen (F)">⛶</button></div>
+  <div class="control-area">
+    <div class="timeline"><span id="currentTime">00:00</span><input id="progress" type="range" min="0" max="1000" value="0" aria-label="Video position"><span id="duration">00:00</span></div>
+    <div class="control-row">
+      <div class="group">
+        <button class="btn icon" id="playPause" title="Play / pause (Space or K)">▶</button>
+        <button class="btn" id="minus1">−1s</button><button class="btn" id="minus5">−5s</button><button class="btn" id="minus10">−10s</button>
+        <button class="btn" id="plus5">+5s</button><button class="btn" id="plus10">+10s</button><button class="btn" id="plus30">+30s</button>
+      </div>
+      <div class="group">
+        <div class="seek-pill"><span>Seek to</span><input id="seekSeconds" type="number" min="0" step="1" placeholder="seconds" aria-label="Seek to seconds"><button class="btn" id="seekBtn">Go</button></div>
+        <button class="btn" id="muteBtn" title="Mute (M)">🔊</button>
+      </div>
+    </div>
+    <div class="settings">
+      <div class="field"><label for="audioSelect">AUDIO TRACK</label><select id="audioSelect" disabled><option>Default audio</option></select></div>
+      <div class="field"><label for="subtitleSelect">SUBTITLES</label><select id="subtitleSelect"><option value="off">Off</option></select></div>
+    </div>
+  </div>
+</section>
+<aside class="panel side">
+  <div class="eyebrow">Start watching</div><div class="section-head"><h3>Stream source</h3></div>
+  <form class="url-form" id="urlForm"><input type="url" id="streamUrl" placeholder="Paste MP4, WebM or .m3u8 URL" required autocomplete="url"><button class="btn primary" type="submit">▶ Load &amp; play</button></form>
+  <p class="hint">Supports direct browser-playable media and HLS streams. The source must allow access from your browser (CORS).</p>
+  <div class="divider"></div>
+  <div class="eyebrow">Captions</div><div class="section-head"><h3>Add subtitle file</h3></div>
+  <label class="upload">＋ Choose subtitle file (.vtt or .srt)<input type="file" id="subtitleFile" accept=".vtt,.srt,text/vtt,application/x-subrip"></label>
+  <div class="sub-actions"><button class="btn" id="toggleSubs" type="button">CC On / Off</button><button class="btn" id="removeSubs" type="button">Remove</button></div>
+  <p class="hint">Local subtitle files stay in this browser session. SRT files are converted to WebVTT for playback.</p>
+  <div class="divider"></div>
+  <div class="eyebrow">Keyboard controls</div><div class="section-head"><h3>Shortcuts</h3></div>
+  <div class="shortcuts">
+    <div class="shortcut"><span>Play / pause</span><kbd>Space · K</kbd></div>
+    <div class="shortcut"><span>Fullscreen</span><kbd>F</kbd></div>
+    <div class="shortcut"><span>Seek ±5 sec</span><kbd>← →</kbd></div>
+    <div class="shortcut"><span>Seek ±10 sec</span><kbd>J · L</kbd></div>
+    <div class="shortcut"><span>Seek ±30 sec</span><kbd>Shift ← →</kbd></div>
+    <div class="shortcut"><span>Mute</span><kbd>M</kbd></div>
+    <div class="shortcut"><span>Volume</span><kbd>↑ ↓</kbd></div>
+    <div class="shortcut"><span>Subtitles on/off</span><kbd>C</kbd></div>
+    <div class="shortcut"><span>Seek start / end</span><kbd>Home · End</kbd></div>
+    <div class="shortcut"><span>Jump to time</span><kbd>G</kbd></div>
+  </div>
+  <p class="note">Shortcuts are disabled while typing in an input, select or text field. Audio-track choices depend on the stream and browser support.</p>
+</aside>
+</div>
+<div class="footer">StreamBox runs locally. Video and subtitle URLs are loaded directly by your browser.</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+ const video=$("videoPlayer"), urlInput=$("streamUrl"), status=$("status");
+ const audioSelect=$("audioSelect"), subtitleSelect=$("subtitleSelect");
+ const progress=$("progress"), currentTime=$("currentTime"), duration=$("duration");
+ const overlay=$("emptyOverlay");
+ let hls=null, localTrack=null, localTrackUrl=null, nativeAudioHandler=null, nativeSubtitleHandler=null;
+ let externalSubtitleMode=false, previousSubtitleMode="disabled";
+
+ function setStatus(message,type=""){status.textContent=message;status.className="status "+type}
+ function fmt(sec){if(!Number.isFinite(sec)||sec<0)return "00:00";const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=Math.floor(sec%60);return h?`${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`:`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`}
+ function seek(delta){if(Number.isFinite(video.duration))video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+delta))}
+ function seekTo(seconds){if(!Number.isFinite(video.duration)||!Number.isFinite(seconds))return;video.currentTime=Math.max(0,Math.min(video.duration,seconds));}
+ function updateTimeline(){currentTime.textContent=fmt(video.currentTime);duration.textContent=fmt(video.duration);if(Number.isFinite(video.duration)&&video.duration>0)progress.value=Math.round(video.currentTime/video.duration*1000)}
+ function clearSubtitleTracks(){if(localTrack){localTrack.track.mode="disabled";localTrack.remove();localTrack=null}if(localTrackUrl){URL.revokeObjectURL(localTrackUrl);localTrackUrl=null}externalSubtitleMode=false;subtitleSelect.innerHTML='<option value="off">Off</option>';subtitleSelect.value="off";if(hls&&hls.subtitleTrack!==undefined)hls.subtitleTrack=-1}
+ function clearHls(){if(hls){hls.destroy();hls=null}}
+ function refreshAudioTracks(){
+   audioSelect.innerHTML="";let tracks=[];
+   if(hls&&hls.audioTracks&&hls.audioTracks.length){tracks=hls.audioTracks.map((t,i)=>({value:String(i),label:t.name||t.lang||`Audio ${i+1}`}));audioSelect.dataset.kind="hls";audioSelect.disabled=false;audioSelect.value=String(hls.audioTrack)}
+   else if(video.audioTracks&&video.audioTracks.length){tracks=Array.from(video.audioTracks).map((t,i)=>({value:String(i),label:t.label||t.language||`Audio ${i+1}`}));audioSelect.dataset.kind="native";audioSelect.disabled=false;audioSelect.value=String(Array.from(video.audioTracks).findIndex(t=>t.enabled))}
+   else{audioSelect.dataset.kind="none";audioSelect.disabled=true;tracks=[{value:"",label:"No alternate audio detected"}]}
+   tracks.forEach(t=>{const o=document.createElement("option");o.value=t.value;o.textContent=t.label;audioSelect.append(o)});
+ }
+ function refreshHlsSubtitles(){if(!hls||!hls.subtitleTracks||!hls.subtitleTracks.length)return;subtitleSelect.innerHTML='<option value="off">Off</option>';hls.subtitleTracks.forEach((t,i)=>{const o=document.createElement("option");o.value="hls:"+i;o.textContent=t.name||t.lang||`Subtitle ${i+1}`;subtitleSelect.append(o)});subtitleSelect.value=hls.subtitleTrack>=0?"hls:"+hls.subtitleTrack:"off"}
+ function loadStream(){
+   const url=urlInput.value.trim();if(!url){setStatus("Please enter a valid stream URL.","error");return}
+   clearHls();clearSubtitleTracks();video.pause();video.removeAttribute("src");video.load();overlay.classList.add("hidden");$("nowPlaying").textContent=url.split("/").pop().split("?")[0]||"Streaming video";setStatus("Loading stream…","loading");
+   const isHls=/\.m3u8(?:$|[?#])/i.test(url);
+   if(isHls&&window.Hls&&Hls.isSupported()){
+     hls=new Hls({enableWorker:true});hls.loadSource(url);hls.attachMedia(video);
+     hls.on(Hls.Events.MANIFEST_PARSED,()=>{refreshAudioTracks();refreshHlsSubtitles();video.play().then(()=>setStatus("Playing HLS stream.")).catch(()=>setStatus("Stream ready — press Play."))});
+     hls.on(Hls.Events.AUDIO_TRACKS_UPDATED,refreshAudioTracks);
+     hls.on(Hls.Events.AUDIO_TRACK_SWITCHED,refreshAudioTracks);
+     hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED,refreshHlsSubtitles);
+     hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal){setStatus("Stream error: "+d.details,"error");if(d.type===Hls.ErrorTypes.NETWORK_ERROR)hls.startLoad();else if(d.type===Hls.ErrorTypes.MEDIA_ERROR)hls.recoverMediaError()}});
+   }else{
+     video.src=url;video.load();video.play().then(()=>setStatus("Playing stream.")).catch(()=>setStatus("Stream ready — press Play if autoplay was blocked."));
+     video.addEventListener("loadedmetadata",refreshAudioTracks,{once:true});
+     if(isHls&&!video.canPlayType("application/vnd.apple.mpegurl"))setStatus("This browser cannot play this HLS stream natively.","error");
+   }
+ }
+ $("urlForm").addEventListener("submit",e=>{e.preventDefault();loadStream()});
+ $("playPause").addEventListener("click",()=>video.paused?video.play().catch(()=>{}):video.pause());
+ video.addEventListener("click",e=>{
+   if(e.target!==video)return;
+   if(video.paused) video.play().catch(()=>{}); else video.pause();
+ });
+
+ $("minus1").onclick=()=>seek(-1);$("minus5").onclick=()=>seek(-5);$("minus10").onclick=()=>seek(-10);$("plus5").onclick=()=>seek(5);$("plus10").onclick=()=>seek(10);$("plus30").onclick=()=>seek(30);
+ $("seekBtn").onclick=()=>seekTo(Number($("seekSeconds").value));
+ $("seekSeconds").addEventListener("keydown",e=>{if(e.key==="Enter"){$("seekBtn").click()}});
+ $("muteBtn").onclick=()=>{video.muted=!video.muted;updateMute()};
+ function updateMute(){$("muteBtn").textContent=video.muted?"🔇":"🔊"}
+ video.addEventListener("volumechange",updateMute);
+ function fullscreen(){const target=$("screen");if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen)?.call(document)}else{(target.requestFullscreen||target.webkitRequestFullscreen)?.call(target)}}
+ $("fullscreenBtn").onclick=fullscreen;
+ progress.addEventListener("input",()=>{if(Number.isFinite(video.duration))video.currentTime=Number(progress.value)/1000*video.duration});
+ video.addEventListener("timeupdate",updateTimeline);video.addEventListener("durationchange",updateTimeline);video.addEventListener("loadedmetadata",updateTimeline);
+ video.addEventListener("play",()=>{$("playPause").textContent="Ⅱ";overlay.classList.add("hidden")});video.addEventListener("pause",()=>$("playPause").textContent="▶");
+ video.addEventListener("error",()=>{if(video.error)setStatus("Playback failed. Check the URL, codec and source CORS settings.","error")});
+ audioSelect.addEventListener("change",()=>{const i=Number(audioSelect.value);if(audioSelect.dataset.kind==="hls"&&hls)hls.audioTrack=i;else if(audioSelect.dataset.kind==="native"&&video.audioTracks)Array.from(video.audioTracks).forEach((t,n)=>t.enabled=n===i)});
+ function addLocalSubtitle(file){
+   if(!file)return;clearSubtitleTracks();let promise=file.text();
+   promise.then(content=>{
+     const isSrt=/\.srt$/i.test(file.name);if(isSrt){content=content.replace(/^\uFEFF/,"").replace(/\r/g,"").replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g,"$1.$2");content="WEBVTT\n\n"+content}else if(!/^WEBVTT/m.test(content.trimStart())){setStatus("Subtitle file must be WebVTT (.vtt) or SubRip (.srt).","error");return}
+     const blob=new Blob([content],{type:"text/vtt"});localTrackUrl=URL.createObjectURL(blob);localTrack=document.createElement("track");localTrack.kind="subtitles";localTrack.label=file.name;localTrack.srclang="und";localTrack.src=localTrackUrl;video.append(localTrack);
+     localTrack.addEventListener("load",()=>{localTrack.track.mode="showing";const opt=document.createElement("option");opt.value="local";opt.textContent=file.name;subtitleSelect.append(opt);subtitleSelect.value="local";setStatus("Subtitle loaded: "+file.name)});
+     localTrack.addEventListener("error",()=>setStatus("Could not load this subtitle file.","error"));
+   }).catch(()=>setStatus("Could not read subtitle file.","error"));
+ }
+ $("subtitleFile").addEventListener("change",e=>{addLocalSubtitle(e.target.files[0]);e.target.value=""});
+ subtitleSelect.addEventListener("change",()=>{
+   const v=subtitleSelect.value;
+   if(localTrack)localTrack.track.mode=v==="local"?"showing":"disabled";
+   if(hls&&hls.subtitleTracks&&hls.subtitleTracks.length){hls.subtitleTrack=v.startsWith("hls:")?Number(v.slice(4)):-1}
+   if(v==="off"){if(localTrack)localTrack.track.mode="disabled";if(hls)hls.subtitleTrack=-1}
+ });
+ $("toggleSubs").onclick=()=>{if(subtitleSelect.value==="off"){const local=subtitleSelect.querySelector('option[value="local"]');const hlsOpt=Array.from(subtitleSelect.options).find(o=>o.value.startsWith("hls:"));const target=local||hlsOpt;if(target)subtitleSelect.value=target.value;else{setStatus("No subtitle track is available.");return}}else subtitleSelect.value="off";subtitleSelect.dispatchEvent(new Event("change"))};
+ $("removeSubs").onclick=()=>{clearSubtitleTracks();setStatus("Subtitle tracks cleared.")};
+ function typingTarget(el){return el&&(['INPUT','TEXTAREA','SELECT'].includes(el.tagName)||el.isContentEditable)}
+ document.addEventListener("keydown",e=>{
+   if(typingTarget(e.target)||e.ctrlKey||e.metaKey||e.altKey)return;
+   const k=e.key.toLowerCase();
+   if(e.code==="Space"||k==="k"){e.preventDefault();video.paused?video.play().catch(()=>{}):video.pause()}
+   else if(k==="f"){e.preventDefault();fullscreen()}
+   else if(k==="m"){video.muted=!video.muted;updateMute()}
+   else if(k==="c"){$("toggleSubs").click()}
+   else if(k==="j")seek(-10);else if(k==="l")seek(10);
+   else if(k==="arrowleft"){e.preventDefault();seek(e.shiftKey?-30:-5)}
+   else if(k==="arrowright"){e.preventDefault();seek(e.shiftKey?30:5)}
+   else if(k==="arrowup"){e.preventDefault();video.volume=Math.min(1,video.volume+.05);video.muted=false;updateMute()}
+   else if(k==="arrowdown"){e.preventDefault();video.volume=Math.max(0,video.volume-.05);updateMute()}
+   else if(k==="home"){e.preventDefault();seekTo(0)}
+   else if(k==="end"){e.preventDefault();if(Number.isFinite(video.duration))seekTo(video.duration)}
+   else if(k==="g"){$("seekSeconds").focus()}
+ });
+ window.addEventListener("beforeunload",()=>{clearHls();if(localTrackUrl)URL.revokeObjectURL(localTrackUrl)});
+})();
+</script>
+</body>
+</html>
